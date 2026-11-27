@@ -41,6 +41,37 @@
       outline: 2px solid #5c7a70;
       outline-offset: 5px;
     }
+    /* DE VOORPAGINA: rustige lichtblauwe bladzijde boven het boek.
+       De eerste klik schuift haar omhoog en start direct de kaftmuziek. */
+    body.entry-active { overflow: hidden; }
+    .entry-screen {
+      position: fixed; inset: 0; z-index: 1000;
+      display: flex; justify-content: center; align-items: center;
+      width: 100%; min-height: 100vh; min-height: 100dvh;
+      padding: 8%; border: 0; border-radius: 0;
+      background: #dce9ed; color: #2e4850;
+      text-align: center; cursor: pointer;
+      font-family: var(--serif);
+      -webkit-tap-highlight-color: transparent;
+      will-change: transform;
+    }
+    .entry-screen:hover { background: #dce9ed; }
+    .entry-screen:focus-visible {
+      outline: 3px solid #547581; outline-offset: -9px;
+    }
+    .entry-title {
+      display: block; max-width: 850px;
+      font-size: clamp(42px, 6.5vw, 80px);
+      font-weight: normal; line-height: 1.13;
+      letter-spacing: -.035em;
+      text-wrap: balance;
+    }
+    .entry-credit {
+      position: absolute; right: clamp(25px, 5vw, 65px);
+      bottom: clamp(25px, 5vh, 55px);
+      font: normal 12px/1.5 var(--sans);
+      letter-spacing: .025em;
+    }
     .sr-only {
       position: absolute; width: 1px; height: 1px; padding: 0;
       margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0);
@@ -243,6 +274,9 @@
       background: #fff5db; border: 1px solid #d6c590; font-size: 12px; line-height: 1.65;
     }
     @media (max-width: 600px) {
+      .entry-title { font-size: clamp(40px, 10vw, 58px); }
+      .entry-credit { font-size: 11px; }
+
       .site-header { margin: 0 20px; padding: 17px 0 15px; }
       .header-note { display: none; }
       .reader { width: calc(100% - 40px); margin-top: 15px; }
@@ -281,6 +315,7 @@
     }
     @media print {
       body { background: white; }
+      .entry-screen { display: none !important; }
       .site-header, .reader-meta, .navigation, .audio-bar, .help, .notice { display: none; }
       .reader { width: 100%; margin: 0; }
       .book-stage { height: auto; box-shadow: none; perspective: none; }
@@ -291,8 +326,16 @@
       .turning-sheet { display: none; }
     }
   </style>
+  <noscript><style>.entry-screen { display: none !important; } body.entry-active { overflow: auto; }</style></noscript>
 </head>
-<body>
+<body class="entry-active">
+  <!-- Een klik op deze lichtblauwe voorpagina activeert de kaftmuziek
+       en laat de pagina omhoog verdwijnen. Alle inhoud staat in index.html. -->
+  <button id="entry-screen" class="entry-screen" type="button"
+          aria-label="Open de kaft en start de pianomuziek">
+    <span class="entry-title">Een dag in gedichten</span>
+    <span class="entry-credit">door Paul van der Kleij</span>
+  </button>
   <header class="site-header">
     <div class="brand">
       <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><circle cx="16" cy="12" r="6"/><path d="M4 24h24M16 1v2M5 7l2 1M25 7l2-1"/></svg>
@@ -341,17 +384,16 @@
       </button>
       <div class="audio-copy">
         <p class="audio-title" id="audio-title">Woorden met piano</p>
-        <p class="audio-detail" id="audio-status" role="status">De kaftmuziek start automatisch als je browser dit toestaat.</p>
+        <p class="audio-detail" id="audio-status" role="status">De kaftmuziek begint na de klik op de lichtblauwe voorpagina.</p>
       </div>
     </div>
     <p class="help" id="book-help">Klik op de bladzijde om verder te lezen.<br>Terugbladeren kan met de pijlen. Muziek pauzeren met de ronde knop.</p>
     <p class="sr-only" id="announcement" role="status" aria-live="polite"></p>
   </main>
 
-  <!-- De MP3 van de kaft wordt direct gestart zodra de website opent.
-       Browsers kunnen autoplay met geluid blokkeren. In dat geval blijft
-       de afspeelknop beschikbaar; loop herhaalt de huidige MP3. -->
-  <audio id="music" autoplay loop preload="auto"></audio>
+  <!-- De kaft-MP3 start direct tijdens de klik op de voorpagina.
+       De ingebouwde speler biedt een alternatief bij browserblokkades. -->
+  <audio id="music" loop preload="auto"></audio>
 
   <template id="cover-template">
     <article class="book-page cover" aria-labelledby="cover-title">
@@ -408,13 +450,13 @@
       // Let op: op telefoons blijft hetzelfde getal gelden. Een lang
       // gedicht kan daarom binnen de bladzijde scrollen.
       // ================================================================
-      const LETTERGROOTTE_GEDICHT_1 = 14;
-      const LETTERGROOTTE_GEDICHT_2 = 14;
-      const LETTERGROOTTE_GEDICHT_3 = 14;
-      const LETTERGROOTTE_GEDICHT_4 = 14;
-      const LETTERGROOTTE_GEDICHT_5 = 14;
-      const LETTERGROOTTE_GEDICHT_6 = 14;
-      const LETTERGROOTTE_GEDICHT_7 = 14;
+      const LETTERGROOTTE_GEDICHT_1 = 26;
+      const LETTERGROOTTE_GEDICHT_2 = 26;
+      const LETTERGROOTTE_GEDICHT_3 = 26;
+      const LETTERGROOTTE_GEDICHT_4 = 26;
+      const LETTERGROOTTE_GEDICHT_5 = 26;
+      const LETTERGROOTTE_GEDICHT_6 = 26;
+      const LETTERGROOTTE_GEDICHT_7 = 26;
       // ================================================================
 
       const AANTAL_GEDICHTEN = 7; // Dit staat vast op zeven gedichten.
@@ -451,6 +493,12 @@
       const previousButton = byId("previous");
       const nextButton = byId("next");
       const soundButton = byId("sound-toggle");
+      const entryScreen = byId("entry-screen");
+      const siteHeader = document.querySelector(".site-header");
+      const reader = document.querySelector(".reader");
+      // Tot de introductie is geopend, zijn de onderliggende knoppen niet bereikbaar.
+      siteHeader.inert = true;
+      reader.inert = true;
       const isLocalFile = location.protocol === "file:";
 
       let currentPage = 0;
@@ -461,6 +509,7 @@
       let audioState = "idle";
       let gestureStart = null;
       let pointerMoved = false;
+      let introOpened = false;
 
       const pages = Array.from({ length: AANTAL_GEDICHTEN + 1 }, (_, index) => {
         const number = String(index).padStart(2, "0");
@@ -682,7 +731,7 @@
           ? "Woorden met piano"
           : activeTrack === 0 ? "Piano bij de kaft" : `Piano bij gedicht ${pages[activeTrack].number}`;
         const messages = {
-          idle: "De kaftmuziek start automatisch, als je browser dit toestaat.",
+          idle: "De kaftmuziek begint zodra je de lichtblauwe voorpagina opent.",
           loading: "Muziek laden...",
           playing: "Speelt op herhaling. Klik op de knop om te pauzeren.",
           paused: "Muziek gepauzeerd. Klik op afspelen om verder te luisteren.",
@@ -725,6 +774,31 @@
         updateAudioUI();
       });
       window.addEventListener("pagehide", () => audio.pause());
+
+      // INTRO: direct vanuit de klik starten, zodat de browser het als een
+      // bewuste handeling herkent. De eigenlijke kaft blijft pagina 0.
+      function openIntro() {
+        if (introOpened) return;
+        introOpened = true;
+        beginTrack(0); // Belangrijk: synchroon met de gebruikersklik, VOOR de animatie.
+        const finishIntro = () => {
+          entryScreen.hidden = true;
+          document.body.classList.remove("entry-active");
+          siteHeader.inert = false;
+          reader.inert = false;
+          book.focus({ preventScroll: true });
+        };
+        if (reducedMotion.matches || typeof entryScreen.animate !== "function") {
+          finishIntro();
+          return;
+        }
+        const animation = entryScreen.animate(
+          [{ transform: "translateY(0)" }, { transform: "translateY(-105%)" }],
+          { duration: 1000, easing: "cubic-bezier(.48,.05,.25,1)", fill: "forwards" }
+        );
+        animation.finished.then(finishIntro, finishIntro);
+      }
+      entryScreen.addEventListener("click", openIntro);
 
       // 5. Een dubbelzijdig vel met echte 3D-rotatie om de boekrug.
       function makeTurningSheet(source) {
@@ -867,6 +941,7 @@
         nextPage();
       });
       document.addEventListener("keydown", event => {
+        if (!introOpened) return; // De voorpagina wordt met Enter/spatie geopend.
         if (event.altKey || event.ctrlKey || event.metaKey) return;
         if (event.target.closest("input, textarea, select, [contenteditable='true']")) return;
         if (event.key === "ArrowRight") { event.preventDefault(); nextPage(); }
@@ -877,10 +952,8 @@
       });
 
       updateNavigation();
-      // Probeer de kaftmuziek direct tijdens het laden van de website.
-      // Veel browsers blokkeren dit bij het eerste bezoek; de bestaande
-      // afspeelknop toont dan wat de lezer moet doen en werkt na een klik.
-      beginTrack(0);
+      // De introductie blijft stil totdat de bezoeker erop klikt.
+      // Die klik start de kaftmuziek vanuit openIntro().
       // Elke gedichtpagina krijgt de eigen vaste lettergrootte.
       pages.slice(1).forEach(applyPoemFontSize);
       if (isLocalFile) {
